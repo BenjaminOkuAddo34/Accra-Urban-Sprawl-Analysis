@@ -1,0 +1,12 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+
+# Data and large rasters
+data/
+*.tif
+*.zip
+
+# Quarto
+/.quarto/
