@@ -107,4 +107,3 @@ gifski(frames_with_pause, "maps/animated/accra_sprawl.gif",
        width = 900, height = 680, delay = 0.7, loop = TRUE, progress = FALSE)
 
 message("GIF size: ", round(file.size("maps/animated/accra_sprawl.gif") / 1e6, 1), " MB")
-
