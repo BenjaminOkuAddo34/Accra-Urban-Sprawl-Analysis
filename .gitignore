@@ -14,3 +14,4 @@ data/
 # Private working notes (Obsidian)
 process.md
 .obsidian/
+**/*.quarto_ipynb

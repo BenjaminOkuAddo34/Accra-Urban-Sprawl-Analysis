@@ -1,0 +1,23 @@
+---
+title: "Accra's urban sprawl, 1975 to 2020"
+subtitle: "How built-up land spread across Greater Accra and its neighbours, measured in R"
+author: "Benjamin Oku Addo"
+date: today
+---
+
+```{r}
+#| include: false
+library(tidyverse)
+findings <- read_csv("reports/key_findings.csv", show_col_types = FALSE)
+```
+
+![Built-up land in the study area, 1975 to 2030. Only 1975, 1990, 2000, 2015 and 2020 are close to satellite observations; the years between are interpolated and 2025-2030 are projections.](maps/animated/accra_sprawl.gif){fig-alt="Animated map showing built-up land around Accra growing from 1975 to 2030"}
+
+## Key findings
+
+```{r}
+#| results: asis
+for (i in seq_len(nrow(findings))) {
+  cat("**", findings$headline[i], "**  \n", findings$text[i], "\n\n", sep = "")
+}
+```
