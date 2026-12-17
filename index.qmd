@@ -8,16 +8,163 @@ date: today
 ```{r}
 #| include: false
 library(tidyverse)
+fmt <- \(x) format(round(x), big.mark = ",")
+
 findings <- read_csv("reports/key_findings.csv", show_col_types = FALSE)
+tot      <- read_csv("reports/builtup_total_by_epoch.csv", show_col_types = FALSE)
+dist     <- read_csv("reports/district_growth_1975_2020.csv", show_col_types = FALSE)
+
+by_epoch <- read_csv("reports/district_builtup_by_epoch.csv", show_col_types = FALSE)
+band     <- read_csv("reports/builtup_by_distance_band.csv", show_col_types = FALSE)
+
+# District totals vs whole-raster totals, for the checks section
+recon <- by_epoch |>
+  group_by(year) |>
+  summarise(districts = sum(built_ha), .groups = "drop") |>
+  left_join(select(tot, year, raster = built_ha), by = "year") |>
+  mutate(diff = 100 * abs(districts - raster) / raster)
+max_diff <- max(recon$diff)
+
+# Each cell is 1 ha, so counting the cells in the study area gives their number
+n_cells <- sum(band$land_ha[band$year == 1975])
+
+ha_1975 <- tot$built_ha[tot$year == 1975]
+ha_2020 <- tot$built_ha[tot$year == 2020]
 ```
 
-![Built-up land in the study area, 1975 to 2030. Only 1975, 1990, 2000, 2015 and 2020 are close to satellite observations; the years between are interpolated and 2025-2030 are projections.](maps/animated/accra_sprawl.gif){fig-alt="Animated map showing built-up land around Accra growing from 1975 to 2030"}
+Between 1975 and 2020, built-up land across `r nrow(dist)` districts in and around Greater Accra grew from `r fmt(ha_1975)` ha to `r fmt(ha_2020)` ha. This page shows where that growth happened, how far from the centre, in which direction, and whether it is becoming more compact or more scattered. The data is the Global Human Settlement Layer (GHS-BUILT-S R2023A), which estimates the area covered by buildings in each 100 m cell.
+
+![Built-up land in the study area, 1975 to 2030. Only 1975, 1990, 2000, 2015 and 2020 are close to satellite observations; the years between are interpolated and 2025-2030 are projections.](maps/animated/accra_sprawl.gif){fig-alt="Animated map showing built-up land around Accra growing from 1975 to 2030" width="100%"}
+
+::: {.callout-note}
+## How reliable is each year?
+The satellite data supports five epochs directly (1975, 1990, 2000, 2015 and 2020). The years in between are interpolated by the model, and 2025 and 2030 are projections. The findings below rely on the five near-observed years only.
+:::
 
 ## Key findings
 
 ```{r}
 #| results: asis
+labels <- c("growth in built-up land, 1975 to 2020",
+            "of all growth is in the top five districts",
+            "of new built-up land is more than 20 km out",
+            "growth in the fastest-growing direction",
+            "growth share vs land share, within 1 km of a main road",
+            "more separate patches (10% threshold)")
+stopifnot(length(labels) == nrow(findings))
+
+cat('::: {.finding-grid}\n\n')
 for (i in seq_len(nrow(findings))) {
-  cat("**", findings$headline[i], "**  \n", findings$text[i], "\n\n", sep = "")
+  cat('::: {.finding}\n',
+      '<div class="num">', findings$headline[i], '</div>\n',
+      '<div class="lab">', labels[i], '</div>\n\n',
+      findings$text[i], '\n',
+      ':::\n\n', sep = "")
 }
+cat(':::\n')
 ```
+
+## Built-up land over time
+
+![Total built-up area in the study area, by epoch.](maps/static/builtup_total_by_epoch.png){fig-alt="Line chart of built-up hectares rising from about 20,600 in 1975 to about 47,800 in 2020, with later years shown as projections" width="80%"}
+
+The rise is steady, with the fastest steps between 2000 and 2015. Dark red points are near-observed years, orange points are interpolated, and grey points are projections. The orange points sit almost on straight lines between the red ones because that is how they were produced, so they add little independent information.
+
+![The built-up footprint at the five near-observed epochs. Each 100 m cell is classed by how much of it is covered by buildings.](maps/static/builtup_small_multiples_light.png){fig-alt="Five maps of the Accra region in 1975, 1990, 2000, 2015 and 2020 showing built-up land spreading outward from the coast" width="100%"}
+
+In 1975 the built-up land was a dense core around central Accra, with a second strip towards Tema. By 1990 a diffuse patch had appeared to the south-west, towards Kasoa, and by 2015 it had joined the main urban area. The separate bright cluster at the top of each map is most likely Koforidua, a regional city that is growing in its own right.
+
+## Which districts grew most
+
+![Built-up land added by district, 1975 to 2020 (top 15).](maps/static/district_growth_1975_2020.png){fig-alt="Horizontal bar chart of the fifteen districts that added the most built-up land, led by Kpone Katamanso and Weija Gbawe" width="80%"}
+
+The chart ranks districts by hectares added, which favours large districts. Ranks 9 to 12 differ by less than 20 ha, which is below the precision of the data, so read them as one group. The central districts are missing because they were already densely built in 1975 and had little left to add.
+
+## How far out, and in which direction
+
+![Left: share of land that is built up, by distance from central Accra. Right: hectares added in each 5 km band.](maps/static/growth_by_distance.png){fig-alt="Two charts: lines showing the built-up share of each distance band shifting outward over time, and bars showing most new land added 15 to 35 km from the centre" width="100%"}
+
+The inner 5 km was already about as built-up as it gets in 1975. The curves for later years slide to the right, so the edge of the built-up area moved outward. Bands beyond 60 km are left out because the study area is cut there.
+
+![Built-up land added by compass direction, 1975 to 2020.](maps/static/growth_by_direction.png){fig-alt="Rose chart with bars pointing west, north-west, north and north-east, the west bar being the largest" width="60%"}
+
+Growth went in several land directions at once, with the west growing fastest. South is the sea.
+
+## Do main roads explain it?
+
+![Share of land, of buildings and of new growth that lies within 1, 2 and 5 km of a motorway, trunk or primary road.](maps/static/growth_near_roads.png){fig-alt="Grouped bar chart comparing land area, built-up 1975, built-up 2020 and growth by distance to main roads" width="80%"}
+
+New building is concentrated near main roads more than land area alone would predict. But it is less concentrated than the 1975 city was. The road network used is today's, and roads and buildings influence each other, so this is an association and not proof that roads caused the growth.
+
+## Compact or scattered?
+
+![Landscape metrics of built-up land at four definitions of "built up".](maps/static/compactness_metrics.png){fig-alt="Six small line charts of patch count, patch size, largest-patch share, small-patch share, edge density and largest patch, one line per threshold" width="100%"}
+
+The answer depends on the definition. The number of separate patches and the amount of edge rise at every threshold, so that result is robust. At loose thresholds, faint development merges into a larger connected region, while at strict thresholds, dense development appears in many small clusters. Both happen at once.
+
+## Data and method
+
+**Data.** The built-up surface comes from the Global Human Settlement Layer (GHS-BUILT-S, release R2023A, 100 m cells, 1975 to 2030 in 5-year steps). Each cell holds the estimated area covered by buildings, up to 10,000 m². District boundaries are from geoBoundaries, and main roads from OpenStreetMap.
+
+**Study area.** All Greater Accra districts, plus Central and Eastern region districts whose interior point lies within 60 km of central Accra. That gives `r nrow(dist)` districts and `r fmt(n_cells)` cells of 100 m.
+
+**Workflow.** Everything is R. The two satellite tiles covering the area were downloaded for every epoch, cropped to the study districts and stacked into one 12-layer raster. Built-up area was then summed by district (equal-area projection), by distance and direction from central Accra, and by distance to main roads (UTM, for true distances). Patch shape was measured with landscape metrics at four definitions of "built up".
+
+**Choices I made.** These are judgment calls, not facts about Accra, so each affects the results.
+
+| Choice | Setting |
+|---|---|
+| Study-area reach | 60 km from central Accra, measured to each district's interior point |
+| Centre of Accra | A fixed point in Accra Central |
+| Distance bands | 5 km; bands beyond 60 km left out |
+| Direction sectors | Eight 45-degree sectors centred on compass points |
+| Map classes | Sparse (under 10% of a cell), mixed (10-50%), dense (over 50%) |
+| Landscape-metric thresholds | A cell counts as built at 5%, 10%, 25% and 50%; 10% is the headline |
+| Patch connectivity | 8 neighbours (diagonal cells touch) |
+| "Small patch" | Under 5 ha |
+| Road types | Motorway, trunk and primary only; buffers of 1, 2 and 5 km |
+| Percentage change | Hidden for districts with under 50 ha built up in 1975 |
+
+## What was checked
+
+- Every cell value is at most the physical limit of 10,000 m² (one fully built 100 m cell).
+- Built-up area summed over the districts matches the whole-raster total for every epoch, within `r round(max_diff, 2)`%.
+- Distance-band totals add back up to the whole-raster totals.
+- The number of cells counted by the landscape-metrics package equals an independent count of built cells at every threshold.
+- The tiles cover the whole study area. (A first run with only one tile gave a total of 7,521 ha instead of about 47,800, which is why the script now checks coverage.)
+
+These checks show that the processing is consistent. They do not show that the satellite estimates are accurate, because nothing here is compared against ground observations or an independent dataset.
+
+## Limitations
+
+### The data
+
+- **The built-up layers are model estimates, not surveys.** Only five epochs (1975, 1990, 2000, 2015, 2020) are close to satellite observations. The epochs between them are interpolated, and 2025 and 2030 are projections. The interpolated years sit almost on straight lines between the observed ones, so they carry little independent information. The findings use the five near-observed years only.
+- **The satellite source changes over time.** The early epochs come from older, coarser Landsat imagery and the 2018 epoch from Sentinel-2. A change of sensor can shift built-up estimates, so part of the slower growth after 2015 in the data, and some of the jumps in the landscape metrics, may come from the data and not from Accra.
+- **Built-up area never falls in this dataset.** Zero decreases between epochs is partly built into how the layers are made, so it is not independent evidence that nothing was ever demolished or lost.
+
+### What the measure means
+
+- **It measures building cover, not urban land or population.** Roads, yards and open ground inside a dense neighbourhood are not counted, so even the most built-up districts top out at about half to three fifths of their land. Informal, low-density or partly built plots may be undercounted.
+- **It shows where and how much land was built over, not why.** Nothing here measures people, migration or the causes of growth.
+
+### The study area
+
+- **The 60 km reach and the centre point are choices.** Distance results depend on both, and a different centre would shift every number a little.
+- **Whole districts are included, so the outer edge is irregular.** Bands beyond 60 km are omitted because the study area is only partly covered there.
+- **Accra has more than one centre.** Tema was already a built-up node in 1975, so growth around it counts as "far from the centre" here. Koforidua, in New Juaben South, is a separate regional city that is growing in its own right.
+- **Boundaries are a snapshot.** District boundaries have changed since 1975, and every epoch here is summarised with the current geoBoundaries districts. Land area is counted in 100 m cells, so it differs slightly from polygon area along district borders.
+
+### The results
+
+- **Close ranks are ties.** Several districts differ by under 20 ha, which is below the precision of the data. Read the district chart in tiers, not as a strict league table.
+- **Percentages from tiny starting points mislead.** The 50 ha cut-off for showing percentages is arbitrary, so lead with hectares.
+- **Roads show association, not cause.** The road network is today's, many roads were built or upgraded after 1975, and roads and buildings influence each other. Secondary and local roads are not included.
+- **Compactness depends on the definition of "built up".** Only the direction of two results (more patches, more edge) holds at every threshold. Patch counts and sizes change a lot with the threshold, and the footprint counted by the landscape metrics is larger than the true built-up area.
+
+## Data credits and licence
+
+- **Built-up surface:** Pesaresi, M. and Politis, P. (2023), GHS-BUILT-S R2023A, European Commission, Joint Research Centre (CC BY 4.0).
+- **Boundaries:** geoBoundaries (CC BY 4.0).
+- **Roads:** © OpenStreetMap contributors (ODbL).
+- **Code:** MIT licence. External datasets keep their own licences.

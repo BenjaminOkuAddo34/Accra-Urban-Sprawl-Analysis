@@ -1,0 +1,16 @@
+.finding-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 2rem;
+}
+.finding {
+  border: 1px solid #dee2e6;
+  border-left: 5px solid #b2182b;
+  border-radius: 6px;
+  padding: 0.9rem 1.1rem;
+  background: #fafafa;
+}
+.finding .num { font-size: 2.2rem; font-weight: 700; color: #b2182b; line-height: 1.1; }
+.finding .lab { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; color: #6c757d; margin-bottom: 0.5rem; }
+.finding p { margin: 0; font-size: 0.95rem; }
