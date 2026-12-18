@@ -2,7 +2,7 @@
 
 How built-up land spread across Greater Accra and its neighbouring districts between 1975 and 2020, measured with R and the Global Human Settlement Layer.
 
-**[View the interactive page](https://benjaminokuaddo34.github.io/accra-urban-sprawl-analysis/)**
+**[View the interactive page](https://benjaminokuaddo34.github.io/Accra-Urban-Sprawl-Analysis/)**
 
 ![Built-up land in the study area, 1975 to 2030](maps/animated/accra_sprawl.gif)
 
